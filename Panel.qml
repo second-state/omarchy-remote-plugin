@@ -1,19 +1,27 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Bar icon + panel for omarchy-remote. Everything comes from
 // `omarchy-remote list --json`; the plugin never needs privileges and never
-// changes anything — it only copies or opens URLs.
+// changes anything — it only copies URLs to the clipboard.
 Panel {
   id: root
   moduleName: "io.github.second-state.omarchy-remote"
   ipcTarget: "omarchy-remote"
   manageIpc: false
+
+  // bar/Style are QtObject-typed singletons in the shell; bridge them so the
+  // type checker (qmllint 6.12) can resolve their members.
+  readonly property var barRef: bar
+  readonly property var styleRef: Commons.Style
 
   property var services: []
   property bool desktopUp: false
@@ -28,10 +36,10 @@ Panel {
   // ~/.local/bin is often not on the shell's PATH, so call the CLI by path.
   readonly property string cli: Quickshell.env("HOME") + "/.local/bin/omarchy-remote"
   readonly property int refreshMs: Math.max(15, Number(setting("refreshIntervalSec", 60))) * 1000
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? barRef.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? barRef.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
-  readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+  readonly property string fontFamily: bar ? barRef.fontFamily : styleRef.font.family
   readonly property color barIconColor: services.length > 0 ? barForeground : Qt.darker(barForeground, 1.55)
   readonly property int publicCount: services.filter(function(s) { return s.provider !== "tailscale" }).length
 
@@ -61,11 +69,6 @@ Panel {
     Util.execArgv(["wl-copy", svc.url])
     actionStatus = "Copied " + svc.url
     statusTimer.restart()
-  }
-
-  function openUrl(svc) {
-    if (!svc || !svc.url) return
-    Util.execArgv(["xdg-open", svc.url])
   }
 
   function providerLabel(svc) {
@@ -166,8 +169,8 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(400))
-    contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(560))
+    contentWidth: panel.fittedContentWidth(root.styleRef.space(400))
+    contentHeight: panel.fittedContentHeight(column.implicitHeight, root.styleRef.space(560))
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -182,7 +185,6 @@ Panel {
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onTextKey: function(t) {
         if (t === "r" || t === "R") root.refresh()
-        else if ((t === "o" || t === "O") && root.cursorActive) root.openUrl(root.selected())
       }
 
       Flickable {
@@ -199,7 +201,7 @@ Panel {
         Column {
           id: column
           width: panelFlick.width
-          spacing: Style.space(12)
+          spacing: root.styleRef.space(12)
 
           PanelHero {
             width: parent.width
@@ -215,7 +217,7 @@ Panel {
                 text: "󰢹"
                 color: root.services.length > 0 ? root.foreground : root.dim
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.display
+                font.pixelSize: root.styleRef.font.display
               }
             }
           }
@@ -227,7 +229,7 @@ Panel {
             text: root.actionStatus !== "" ? root.actionStatus : root.lastError
             color: root.actionStatus === "" ? root.urgent : root.dim
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: root.styleRef.font.bodySmall
             wrapMode: Text.WordWrap
           }
 
@@ -245,7 +247,7 @@ Panel {
             text: "Run  omarchy-remote expose <name> <port>  to add one."
             color: root.dim
             font.family: root.fontFamily
-            font.pixelSize: Style.font.body
+            font.pixelSize: root.styleRef.font.body
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
           }
@@ -254,7 +256,7 @@ Panel {
             id: rows
             visible: root.services.length > 0
             width: parent.width
-            spacing: Style.space(6)
+            spacing: root.styleRef.space(6)
 
             Repeater {
               model: root.services
@@ -271,10 +273,10 @@ Panel {
           Text {
             textFormat: Text.PlainText
             width: parent.width
-            text: "Click or Enter: copy URL · O: open · R: refresh"
+            text: "Click or Enter: copy URL · R: refresh"
             color: root.dim
             font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: root.styleRef.font.caption
             horizontalAlignment: Text.AlignHCenter
           }
         }
@@ -289,7 +291,7 @@ Panel {
 
     hasCursor: root.cursorActive && root.rowIndex === rowIdx
     foreground: root.foreground
-    implicitHeight: content.implicitHeight + Style.spacing.rowPaddingX
+    implicitHeight: content.implicitHeight + root.styleRef.spacing.rowPaddingX
 
     MouseArea {
       anchors.fill: parent
@@ -303,23 +305,23 @@ Panel {
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      anchors.leftMargin: Style.space(10)
-      anchors.rightMargin: Style.space(6)
-      spacing: Style.space(8)
+      anchors.leftMargin: root.styleRef.space(10)
+      anchors.rightMargin: root.styleRef.space(6)
+      spacing: root.styleRef.space(8)
 
       Text {
         textFormat: Text.PlainText
         text: row.svc ? root.providerGlyph(row.svc) : ""
         color: root.foreground
         font.family: root.fontFamily
-        font.pixelSize: Style.font.icon
+        font.pixelSize: root.styleRef.font.icon
         Layout.alignment: Qt.AlignVCenter
       }
 
       ColumnLayout {
         id: content
         Layout.fillWidth: true
-        spacing: Style.space(1)
+        spacing: root.styleRef.space(1)
 
         Text {
           textFormat: Text.PlainText
@@ -327,7 +329,7 @@ Panel {
           text: row.svc ? row.svc.name + "  →  " + (row.svc.target || "?") : ""
           color: root.foreground
           font.family: root.fontFamily
-          font.pixelSize: Style.font.body
+          font.pixelSize: root.styleRef.font.body
           elide: Text.ElideRight
         }
 
@@ -337,7 +339,7 @@ Panel {
           text: row.svc ? (row.svc.url || "(no URL yet)") : ""
           color: root.dim
           font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: root.styleRef.font.caption
           elide: Text.ElideMiddle
         }
 
@@ -347,19 +349,9 @@ Panel {
           text: row.svc ? root.providerLabel(row.svc) : ""
           color: root.dim
           font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: root.styleRef.font.caption
           elide: Text.ElideRight
         }
-      }
-
-      PanelActionButton {
-        iconText: "󰏌"
-        tooltipText: "Open in browser"
-        foreground: root.foreground
-        fontFamily: root.fontFamily
-        enabled: !!(row.svc && row.svc.url)
-        Layout.alignment: Qt.AlignVCenter
-        onClicked: root.openUrl(row.svc)
       }
     }
   }
