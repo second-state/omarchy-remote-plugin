@@ -5,7 +5,7 @@
   "version": "0.1.2",
   "author": "Second State",
   "license": "MIT",
-  "description": "See what this machine exposes through omarchy-remote (Tailscale, Pangolin, Cloudflare) and copy or open each URL.",
+  "description": "See what this machine exposes through omarchy-remote (Tailscale, Pangolin, Cloudflare) and copy each URL.",
   "kinds": [
     "bar-widget"
   ],

@@ -11,7 +11,7 @@ import qs.Ui
 
 // Bar icon + panel for omarchy-remote. Everything comes from
 // `omarchy-remote list --json`; the plugin never needs privileges and never
-// changes anything — it only copies or opens URLs.
+// changes anything — it only copies URLs to the clipboard.
 Panel {
   id: root
   moduleName: "io.github.second-state.omarchy-remote"
@@ -69,11 +69,6 @@ Panel {
     Util.execArgv(["wl-copy", svc.url])
     actionStatus = "Copied " + svc.url
     statusTimer.restart()
-  }
-
-  function openUrl(svc) {
-    if (!svc || !svc.url) return
-    Util.execArgv(["xdg-open", svc.url])
   }
 
   function providerLabel(svc) {
@@ -190,7 +185,6 @@ Panel {
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onTextKey: function(t) {
         if (t === "r" || t === "R") root.refresh()
-        else if ((t === "o" || t === "O") && root.cursorActive) root.openUrl(root.selected())
       }
 
       Flickable {
@@ -279,7 +273,7 @@ Panel {
           Text {
             textFormat: Text.PlainText
             width: parent.width
-            text: "Click or Enter: copy URL · O: open · R: refresh"
+            text: "Click or Enter: copy URL · R: refresh"
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: root.styleRef.font.caption
@@ -358,16 +352,6 @@ Panel {
           font.pixelSize: root.styleRef.font.caption
           elide: Text.ElideRight
         }
-      }
-
-      PanelActionButton {
-        iconText: "󰏌"
-        tooltipText: "Open in browser"
-        foreground: root.foreground
-        fontFamily: root.fontFamily
-        enabled: !!(row.svc && row.svc.url)
-        Layout.alignment: Qt.AlignVCenter
-        onClicked: root.openUrl(row.svc)
       }
     }
   }
